@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
 
 from htmltopptx.models.presentation import (
     CodeBlockElement,
@@ -51,6 +50,7 @@ class _SlideHTMLParser(HTMLParser):
         # Notes
         self.notes: str | None = None
         self.background: str | None = None
+        self._inline_tags = {"strong", "b", "em", "i", "a", "code"}
 
     def _flush_text(self) -> None:
         """Flush accumulated text into a TextRun."""
@@ -59,7 +59,11 @@ class _SlideHTMLParser(HTMLParser):
             italic = "em" in self._stack or "i" in self._stack
             code = "code" in self._stack and "pre" not in self._stack
             link = None
-            for tag, attrs in zip(reversed(self._stack), reversed(self._attrs_stack)):
+            for tag, attrs in zip(
+                reversed(self._stack),
+                reversed(self._attrs_stack),
+                strict=False,
+            ):
                 if tag == "a":
                     link = attrs.get("href")
                     break
@@ -80,6 +84,10 @@ class _SlideHTMLParser(HTMLParser):
         return None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # Flush before inline-tag transitions so style boundaries become separate runs.
+        if tag in self._inline_tags and not self._in_code:
+            self._flush_text()
+
         attr_dict = dict(attrs)
         self._stack.append(tag)
         self._attrs_stack.append(attr_dict)
@@ -93,22 +101,25 @@ class _SlideHTMLParser(HTMLParser):
             self._code_buf = ""
 
         elif tag == "code" and self._in_code:
-            self._code_lang = attr_dict.get("class", "").replace("language-", "") or None
+            cls = attr_dict.get("class") or ""
+            self._code_lang = cls.replace("language-", "") or None
 
         elif tag == "img":
             self._flush_text()
-            src = attr_dict.get("src", "")
-            alt = attr_dict.get("alt", "")
+            src = attr_dict.get("src") or ""
+            alt = attr_dict.get("alt") or ""
             width = None
             height = None
-            if "width" in attr_dict:
+            width_attr = attr_dict.get("width")
+            if width_attr is not None:
                 try:
-                    width = int(attr_dict["width"])
+                    width = int(width_attr)
                 except (ValueError, TypeError):
                     pass
-            if "height" in attr_dict:
+            height_attr = attr_dict.get("height")
+            if height_attr is not None:
                 try:
-                    height = int(attr_dict["height"])
+                    height = int(height_attr)
                 except (ValueError, TypeError):
                     pass
             self.elements.append(ImageElement(src=src, alt=alt, width=width, height=height))
@@ -144,7 +155,7 @@ class _SlideHTMLParser(HTMLParser):
                 self._in_header = True
 
         elif tag == "section" or tag == "div":
-            bg = attr_dict.get("data-background") or attr_dict.get("style", "")
+            bg = attr_dict.get("data-background") or attr_dict.get("style") or ""
             if "background" in bg:
                 # Extract color from style
                 import re
@@ -159,6 +170,10 @@ class _SlideHTMLParser(HTMLParser):
             self._current_runs = []
 
     def handle_endtag(self, tag: str) -> None:
+        # Flush while current inline style is still active.
+        if tag in self._inline_tags and not self._in_code:
+            self._flush_text()
+
         if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
             self._flush_text()
             level = int(tag[1])

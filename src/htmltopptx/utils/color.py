@@ -5,7 +5,7 @@ from __future__ import annotations
 from pptx.dml.color import RGBColor
 
 # Named CSS colors (subset commonly used)
-_CSS_COLORS: dict[str, str] = {
+_CSS_COLORS: dict[str, str | None] = {
     "black": "#000000",
     "white": "#FFFFFF",
     "red": "#FF0000",
@@ -54,10 +54,10 @@ def parse_color(color_str: str | None) -> RGBColor | None:
     # #RRGGBB
     if len(color_str) == 7 and color_str.startswith("#"):
         try:
-            r = int(color_str[1:3], 16)
-            g = int(color_str[3:5], 16)
-            b = int(color_str[5:7], 16)
-            return RGBColor(r, g, b)
+            r_val = int(color_str[1:3], 16)
+            g_val = int(color_str[3:5], 16)
+            b_val = int(color_str[5:7], 16)
+            return RGBColor(r_val, g_val, b_val)
         except ValueError:
             return None
 
@@ -65,8 +65,10 @@ def parse_color(color_str: str | None) -> RGBColor | None:
     if color_str.startswith("rgb(") and color_str.endswith(")"):
         try:
             parts = color_str[4:-1].split(",")
-            r, g, b = int(parts[0].strip()), int(parts[1].strip()), int(parts[2].strip())
-            return RGBColor(r, g, b)
+            r_val = int(parts[0].strip())
+            g_val = int(parts[1].strip())
+            b_val = int(parts[2].strip())
+            return RGBColor(r_val, g_val, b_val)
         except (ValueError, IndexError):
             return None
 

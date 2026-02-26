@@ -4,6 +4,7 @@ import pytest
 
 try:
     from fastapi.testclient import TestClient
+
     from htmltopptx.web.app import app
     HAS_FASTAPI = True
 except ImportError:
@@ -54,6 +55,20 @@ class TestWebAPI:
         })
         assert resp.status_code == 200
         assert resp.json()["status"] == "ok"
+
+    def test_slide_override_rejects_id_mismatch(self, client):
+        resp = client.put("/api/slides/slide-01", json={
+            "html": "<h1>Override</h1>",
+            "slide_id": "slide-02",
+        })
+        assert resp.status_code == 400
+
+    def test_slide_override_rejects_empty_html(self, client):
+        resp = client.put("/api/slides/slide-01", json={
+            "html": "   ",
+            "slide_id": "slide-01",
+        })
+        assert resp.status_code == 400
 
     def test_remove_override(self, client):
         # First add an override

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from html import escape
-from pathlib import Path
 
+from htmltopptx.config import ThemeConfig
 from htmltopptx.models.presentation import (
     CodeBlockElement,
     HeadingElement,
@@ -17,7 +17,6 @@ from htmltopptx.models.presentation import (
     TableElement,
     TextRun,
 )
-from htmltopptx.config import ThemeConfig
 
 
 def _render_runs(runs: list[TextRun]) -> str:
@@ -84,7 +83,7 @@ def render_slide_html(slide: Slide, theme: ThemeConfig) -> str:
 
         elif isinstance(element, TableElement):
             parts.append("<table>")
-            for row_idx, row in enumerate(element.rows):
+            for row in element.rows:
                 parts.append("<tr>")
                 for cell in row:
                     tag = "th" if cell.is_header else "td"
@@ -110,6 +109,7 @@ def render_preview_html(
     colors = theme.colors
     fonts = theme.fonts
     sizes = theme.sizes
+    slide_width_px = theme.layout.slide_width / theme.layout.slide_height * 540
 
     slides_html = "\n".join(
         render_slide_html(slide, theme) for slide in presentation.slides
@@ -131,13 +131,13 @@ body {{
 .slides-grid {{
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax({theme.layout.slide_width / theme.layout.slide_height * 540:.0f}px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax({slide_width_px:.0f}px, 1fr));
     gap: 2rem;
     justify-items: center;
     align-items: start;
 }}
 .slide {{
-    width: {theme.layout.slide_width / theme.layout.slide_height * 540:.0f}px;
+    width: {slide_width_px:.0f}px;
     height: 540px;
     background: {colors.background};
     color: {colors.text};

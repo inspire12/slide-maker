@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-from pptx.util import Inches, Pt
-from pptx.dml.color import RGBColor
 from pptx.slide import Slide as PptxSlide
+from pptx.util import Inches, Pt
 
+from htmltopptx.config import ThemeConfig
 from htmltopptx.models.presentation import (
     HeadingElement,
     ParagraphElement,
     TextRun,
 )
-from htmltopptx.config import ThemeConfig
 from htmltopptx.utils.color import parse_color
 
 

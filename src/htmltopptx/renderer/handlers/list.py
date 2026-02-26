@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from pptx.util import Inches, Pt
 from pptx.slide import Slide as PptxSlide
+from pptx.util import Inches, Pt
 
-from htmltopptx.models.presentation import ListElement, ListItem
 from htmltopptx.config import ThemeConfig
+from htmltopptx.models.presentation import ListElement, ListItem
 from htmltopptx.utils.color import parse_color
 
 
@@ -55,8 +55,6 @@ def render_list(
         else:
             p = tf.add_paragraph()
 
-        # Indent based on level
-        indent = item.level * 0.4
         p.level = min(item.level, 8)
         p.space_before = Pt(2)
         p.space_after = Pt(2)

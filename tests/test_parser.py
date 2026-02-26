@@ -1,9 +1,6 @@
 """Tests for markdown and HTML parsers."""
 
-import pytest
 
-from htmltopptx.parser.markdown_parser import parse_markdown
-from htmltopptx.parser.html_parser import parse_html_slide, apply_overrides
 from htmltopptx.models.presentation import (
     CodeBlockElement,
     HeadingElement,
@@ -12,6 +9,8 @@ from htmltopptx.models.presentation import (
     ParagraphElement,
     TableElement,
 )
+from htmltopptx.parser.html_parser import apply_overrides, parse_html_slide
+from htmltopptx.parser.markdown_parser import parse_markdown
 
 
 class TestMarkdownParser:

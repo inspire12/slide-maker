@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from pptx.util import Inches, Pt, Emu
-from pptx.dml.color import RGBColor
 from pptx.slide import Slide as PptxSlide
+from pptx.util import Inches, Pt
 
-from htmltopptx.models.presentation import TableElement
 from htmltopptx.config import ThemeConfig
+from htmltopptx.models.presentation import TableElement
 from htmltopptx.utils.color import parse_color
 
 
@@ -29,8 +28,6 @@ def render_table(
     table_height = num_rows * row_height
     max_height = layout.slide_height - top - layout.margin_bottom
     table_height = min(table_height, max_height)
-
-    col_width = layout.content_width / num_cols
 
     table_shape = slide.shapes.add_table(
         num_rows,

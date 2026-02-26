@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
 from pptx import Presentation as PptxPresentation
-from pptx.util import Inches, Pt, Emu
+from pptx.util import Inches
 
+from htmltopptx.config import ThemeConfig
 from htmltopptx.models.presentation import (
     CodeBlockElement,
     HeadingElement,
@@ -18,13 +20,12 @@ from htmltopptx.models.presentation import (
     Slide,
     TableElement,
 )
-from htmltopptx.config import ThemeConfig
-from htmltopptx.utils.color import parse_color
-from htmltopptx.renderer.handlers.text import render_heading, render_paragraph
 from htmltopptx.renderer.handlers.code import render_code_block
 from htmltopptx.renderer.handlers.image import render_image
-from htmltopptx.renderer.handlers.table import render_table
 from htmltopptx.renderer.handlers.list import render_list
+from htmltopptx.renderer.handlers.table import render_table
+from htmltopptx.renderer.handlers.text import render_heading, render_paragraph
+from htmltopptx.utils.color import parse_color
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +75,7 @@ def render_presentation(
     return output_path
 
 
-def _find_layout(pptx: PptxPresentation, layout_name: str | None):
+def _find_layout(pptx: Any, layout_name: str | None):
     """Find a slide layout by name, fallback to blank."""
     if layout_name:
         for layout in pptx.slide_layouts:
@@ -91,7 +92,7 @@ def _find_layout(pptx: PptxPresentation, layout_name: str | None):
 
 
 def _render_slide(
-    pptx: PptxPresentation,
+    pptx: Any,
     slide_ir: Slide,
     theme: ThemeConfig,
     base_dir: Path | None,

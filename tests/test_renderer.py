@@ -1,10 +1,11 @@
 """Tests for PPTX and HTML renderers."""
 
-import pytest
 import tempfile
 from pathlib import Path
 
-from htmltopptx.config import load_theme, ThemeConfig
+import pytest
+
+from htmltopptx.config import load_theme
 from htmltopptx.models.presentation import (
     CodeBlockElement,
     HeadingElement,
@@ -18,8 +19,8 @@ from htmltopptx.models.presentation import (
     TableElement,
     TextRun,
 )
-from htmltopptx.renderer.pptx_renderer import render_presentation
 from htmltopptx.renderer.html_renderer import render_preview_html, render_slide_html
+from htmltopptx.renderer.pptx_renderer import render_presentation
 
 
 @pytest.fixture

@@ -8,11 +8,10 @@ from pathlib import Path
 import click
 
 from htmltopptx.config import load_theme
-from htmltopptx.models.presentation import Presentation
+from htmltopptx.parser.html_parser import apply_overrides, load_overrides
 from htmltopptx.parser.markdown_parser import parse_markdown
-from htmltopptx.parser.html_parser import load_overrides, apply_overrides
-from htmltopptx.renderer.pptx_renderer import render_presentation
 from htmltopptx.renderer.html_renderer import render_preview_html
+from htmltopptx.renderer.pptx_renderer import render_presentation
 
 
 @click.group()

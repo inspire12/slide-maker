@@ -5,11 +5,11 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from pptx.util import Inches, Emu
 from pptx.slide import Slide as PptxSlide
+from pptx.util import Inches
 
-from htmltopptx.models.presentation import ImageElement
 from htmltopptx.config import ThemeConfig
+from htmltopptx.models.presentation import ImageElement
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +80,7 @@ def _render_placeholder(
 ) -> float:
     """Render a placeholder box for missing images."""
     from pptx.util import Pt
+
     from htmltopptx.utils.color import parse_color
 
     layout = theme.layout

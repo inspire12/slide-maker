@@ -10,10 +10,10 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from htmltopptx.config import load_theme
+from htmltopptx.parser.html_parser import apply_overrides, parse_html_slide
 from htmltopptx.parser.markdown_parser import parse_markdown
-from htmltopptx.parser.html_parser import parse_html_slide, apply_overrides
+from htmltopptx.renderer.html_renderer import render_preview_html
 from htmltopptx.renderer.pptx_renderer import render_presentation
-from htmltopptx.renderer.html_renderer import render_preview_html, render_slide_html
 
 router = APIRouter()
 
@@ -42,6 +42,18 @@ _session_state: dict = {
 }
 
 
+def _apply_session_overrides(presentation):
+    """Apply in-memory HTML overrides onto a presentation."""
+    if not _session_state["overrides"]:
+        return presentation
+
+    override_slides = {}
+    for sid, html in _session_state["overrides"].items():
+        override_slides[sid] = parse_html_slide(html, sid)
+    presentation.slides = apply_overrides(presentation.slides, override_slides)
+    return presentation
+
+
 @router.post("/convert")
 async def convert_to_pptx(req: ConvertRequest):
     """Convert Markdown to PPTX and return the file."""
@@ -49,14 +61,7 @@ async def convert_to_pptx(req: ConvertRequest):
         theme_name=req.theme,
         template_path=req.template_path,
     )
-    presentation = parse_markdown(req.markdown)
-
-    # Apply any session overrides
-    if _session_state["overrides"]:
-        override_slides = {}
-        for sid, html in _session_state["overrides"].items():
-            override_slides[sid] = parse_html_slide(html, sid)
-        presentation.slides = apply_overrides(presentation.slides, override_slides)
+    presentation = _apply_session_overrides(parse_markdown(req.markdown))
 
     # Render to temp file
     tmp = tempfile.NamedTemporaryFile(suffix=".pptx", delete=False)
@@ -83,14 +88,7 @@ async def convert_to_pptx(req: ConvertRequest):
 async def preview(req: PreviewRequest):
     """Generate HTML preview from Markdown."""
     theme_config = load_theme(theme_name=req.theme)
-    presentation = parse_markdown(req.markdown)
-
-    # Apply overrides
-    if _session_state["overrides"]:
-        override_slides = {}
-        for sid, html in _session_state["overrides"].items():
-            override_slides[sid] = parse_html_slide(html, sid)
-        presentation.slides = apply_overrides(presentation.slides, override_slides)
+    presentation = _apply_session_overrides(parse_markdown(req.markdown))
 
     # Update session state
     _session_state["markdown"] = req.markdown
@@ -103,6 +101,14 @@ async def preview(req: PreviewRequest):
 @router.put("/slides/{slide_id}")
 async def update_slide(slide_id: str, req: SlideUpdateRequest):
     """Save an HTML override for a specific slide."""
+    if req.slide_id != slide_id:
+        raise HTTPException(
+            status_code=400,
+            detail="slide_id in path and body must match",
+        )
+    if not req.html.strip():
+        raise HTTPException(status_code=400, detail="html must not be empty")
+
     _session_state["overrides"][slide_id] = req.html
     return {"status": "ok", "slide_id": slide_id}
 

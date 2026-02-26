@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from pptx.util import Inches, Pt, Emu
-from pptx.dml.color import RGBColor
 from pptx.slide import Slide as PptxSlide
+from pptx.util import Inches, Pt
 
-from htmltopptx.models.presentation import CodeBlockElement
 from htmltopptx.config import ThemeConfig
+from htmltopptx.models.presentation import CodeBlockElement
 from htmltopptx.utils.color import parse_color
 
 

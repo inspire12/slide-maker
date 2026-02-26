@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pptx.util import Inches, Pt, Emu
+from pptx.util import Inches, Pt
 
 
 def inches(value: float) -> int:
