@@ -8,6 +8,7 @@ from pathlib import Path
 import click
 
 from htmltopptx.config import load_theme
+from htmltopptx.design_guide.ppt_importer import import_template_to_preset
 from htmltopptx.parser.html_parser import apply_overrides, load_overrides
 from htmltopptx.parser.markdown_parser import parse_markdown
 from htmltopptx.renderer.html_renderer import render_preview_html
@@ -198,6 +199,27 @@ def preview(
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding="utf-8")
     click.echo(f"Preview: {output}")
+
+
+@main.command("template-import")
+@click.argument("template_path", type=click.Path(exists=True, path_type=Path))
+@click.option("--name", "-n", default=None, help="Preset name (default: template filename)")
+@click.option(
+    "--output-dir",
+    "-o",
+    type=click.Path(path_type=Path),
+    default=Path("presets"),
+    help="Directory to write imported presets",
+)
+def template_import(template_path: Path, name: str | None, output_dir: Path) -> None:
+    """Import a PPTX template into preset JSON + assets."""
+    preset_name = name or template_path.stem
+    output_path = import_template_to_preset(
+        template_path=template_path,
+        presets_root=output_dir,
+        name=preset_name,
+    )
+    click.echo(f"Preset generated: {output_path}")
 
 
 if __name__ == "__main__":
