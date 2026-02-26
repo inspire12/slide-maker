@@ -156,16 +156,31 @@ button:hover { background: #F3F4F6; }
 /* Preview panel */
 .preview-panel {
     flex: 1;
-    overflow-y: auto;
+    overflow: hidden;
     background: #E5E7EB;
-    padding: 1.5rem;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
 }
 
 .preview-panel iframe {
+    flex: 1;
     width: 100%;
-    min-height: 100%;
+    min-height: 0;
     border: none;
     background: var(--surface);
+}
+
+.preview-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.6rem;
+}
+
+#fit-width-btn.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
 }
 
 /* Status bar */
@@ -276,6 +291,9 @@ The notes appear in PowerPoint presenter view.
     </div>
 
     <div class="preview-panel">
+        <div class="preview-toolbar">
+            <button id="fit-width-btn" onclick="toggleFitWidth()">가로 맞춤</button>
+        </div>
         <iframe id="preview-frame"></iframe>
     </div>
 </div>
@@ -291,8 +309,10 @@ const htmlEditor = document.getElementById('html-editor');
 const previewFrame = document.getElementById('preview-frame');
 const statusText = document.getElementById('status-text');
 const slideCount = document.getElementById('slide-count');
+const fitWidthBtn = document.getElementById('fit-width-btn');
 
 let debounceTimer;
+let fitWidthEnabled = false;
 
 // Tab handling for textarea
 editor.addEventListener('keydown', (e) => {
@@ -359,11 +379,60 @@ async function updatePreview() {
             });
         });
 
+        applyFitWidthIfEnabled();
         statusText.textContent = 'Preview updated';
     } catch (e) {
         statusText.textContent = `Error: ${e.message}`;
         notify(e.message, 'error');
     }
+}
+
+function toggleFitWidth() {
+    fitWidthEnabled = !fitWidthEnabled;
+    fitWidthBtn.classList.toggle('active', fitWidthEnabled);
+    if (fitWidthEnabled) {
+        fitWidthBtn.textContent = '가로 맞춤 ON';
+        applyFitWidth();
+    } else {
+        fitWidthBtn.textContent = '가로 맞춤';
+        resetFitWidth();
+    }
+}
+
+function applyFitWidthIfEnabled() {
+    if (!fitWidthEnabled) return;
+    applyFitWidth();
+}
+
+function applyFitWidth() {
+    const doc = previewFrame.contentDocument;
+    if (!doc) return;
+    const slide = doc.querySelector('.slide');
+    if (!slide) return;
+
+    const previewPanel = document.querySelector('.preview-panel');
+    const panelStyle = getComputedStyle(previewPanel);
+    const horizontalPadding = parseFloat(panelStyle.paddingLeft) + parseFloat(panelStyle.paddingRight);
+    const availableWidth = previewPanel.clientWidth - horizontalPadding;
+    if (availableWidth <= 0) return;
+
+    const slideWidth = slide.getBoundingClientRect().width;
+    if (slideWidth <= 0) return;
+
+    const scale = Math.min(1, availableWidth / slideWidth);
+    doc.body.style.transformOrigin = 'top left';
+    doc.body.style.transform = `scale(${scale})`;
+    doc.body.style.width = `${100 / scale}%`;
+    doc.body.style.paddingBottom = '1rem';
+}
+
+function resetFitWidth() {
+    const doc = previewFrame.contentDocument;
+    if (!doc) return;
+    doc.body.style.transform = '';
+    doc.body.style.transformOrigin = '';
+    doc.body.style.width = '';
+    doc.body.style.paddingBottom = '';
 }
 
 async function downloadPptx() {
@@ -410,6 +479,7 @@ function notify(msg, type) {
 // Initial preview
 updatePreview();
 updateSlideCount();
+window.addEventListener('resize', applyFitWidthIfEnabled);
 </script>
 </body>
 </html>

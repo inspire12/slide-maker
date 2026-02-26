@@ -21,6 +21,8 @@ class TestWebAPI:
         resp = client.get("/")
         assert resp.status_code == 200
         assert "HTML to PPTX" in resp.text
+        assert 'id="fit-width-btn"' in resp.text
+        assert "toggleFitWidth()" in resp.text
 
     def test_preview(self, client):
         resp = client.post("/api/preview", json={
