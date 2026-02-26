@@ -1,0 +1,22 @@
+{
+    "name": "lecture",
+    "colors": {
+        "primary": "#2563EB",
+        "background": "#FFFFFF",
+        "text": "#1F2937",
+        "heading": "#111827",
+        "code_bg": "#F8F9FA",
+        "code_text": "#1F2937"
+    },
+    "fonts": {
+        "heading": "Pretendard",
+        "body": "Pretendard",
+        "code": "D2Coding"
+    },
+    "sizes": {
+        "heading1": 36,
+        "heading2": 28,
+        "body": 18,
+        "code": 14
+    }
+}

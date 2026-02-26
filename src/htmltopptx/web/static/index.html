@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML to PPTX - Slide Builder</title>
+<style>
+:root {
+    --primary: #2563EB;
+    --primary-hover: #1D4ED8;
+    --bg: #F9FAFB;
+    --surface: #FFFFFF;
+    --border: #E5E7EB;
+    --text: #1F2937;
+    --text-secondary: #6B7280;
+    --success: #059669;
+    --error: #DC2626;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header */
+header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-shrink: 0;
+}
+
+header h1 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+select, button {
+    font-size: 0.85rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+button:hover { background: #F3F4F6; }
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+    border: none;
+}
+.btn-primary:hover { background: var(--primary-hover); }
+
+.btn-success {
+    background: var(--success);
+    color: white;
+    border: none;
+}
+.btn-success:hover { opacity: 0.9; }
+
+/* Main layout */
+.main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+}
+
+/* Editor panel */
+.editor-panel {
+    width: 45%;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+}
+
+.editor-header {
+    padding: 0.5rem 1rem;
+    background: #F3F4F6;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.editor-tabs {
+    display: flex;
+    gap: 0;
+}
+
+.editor-tab {
+    padding: 0.4rem 1rem;
+    cursor: pointer;
+    font-size: 0.8rem;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+}
+.editor-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 600;
+}
+
+#editor {
+    flex: 1;
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: 'D2Coding', 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    tab-size: 4;
+    background: var(--surface);
+}
+
+#html-editor {
+    flex: 1;
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: 'D2Coding', 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    background: #1E1E1E;
+    color: #D4D4D4;
+    display: none;
+}
+
+/* Preview panel */
+.preview-panel {
+    flex: 1;
+    overflow-y: auto;
+    background: #E5E7EB;
+    padding: 1.5rem;
+}
+
+.preview-panel iframe {
+    width: 100%;
+    min-height: 100%;
+    border: none;
+    background: var(--surface);
+}
+
+/* Status bar */
+.status-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0.3rem 1rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+/* Notifications */
+.notification {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    animation: slideIn 0.3s ease;
+    z-index: 100;
+}
+.notification.success { background: #D1FAE5; color: #065F46; }
+.notification.error { background: #FEE2E2; color: #991B1B; }
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>HTML to PPTX</h1>
+    <div class="toolbar">
+        <select id="theme-select">
+            <option value="default">Default Theme</option>
+            <option value="dark">Dark Theme</option>
+            <option value="corporate">Corporate Theme</option>
+        </select>
+        <button onclick="updatePreview()" class="btn-primary">Preview</button>
+        <button onclick="downloadPptx()" class="btn-success">PPTX Download</button>
+    </div>
+</header>
+
+<div class="main">
+    <div class="editor-panel">
+        <div class="editor-header">
+            <div class="editor-tabs">
+                <button class="editor-tab active" onclick="showTab('markdown')">Markdown</button>
+                <button class="editor-tab" onclick="showTab('html')">HTML Override</button>
+            </div>
+            <span id="slide-count">0 slides</span>
+        </div>
+        <textarea id="editor" spellcheck="false">---
+title: "Sample Lecture"
+theme: "default"
+---
+
+# Welcome
+
+This is a sample slide presentation.
+
+---
+
+# Key Concepts
+
+- First important point
+- Second important point
+  - Sub-point detail
+- Third important point
+
+---
+
+# Code Example
+
+```python
+def fibonacci(n):
+    if n <= 1:
+        return n
+    return fibonacci(n-1) + fibonacci(n-2)
+```
+
+---
+
+# Data Overview
+
+| Category | Value | Status |
+|----------|-------|--------|
+| Alpha    | 100   | Active |
+| Beta     | 200   | Pending|
+| Gamma    | 300   | Done   |
+
+---
+
+<!-- notes: Remember to explain the diagram -->
+# Architecture
+
+This slide demonstrates speaker notes.
+
+The notes appear in PowerPoint presenter view.
+</textarea>
+        <textarea id="html-editor" spellcheck="false"></textarea>
+    </div>
+
+    <div class="preview-panel">
+        <iframe id="preview-frame"></iframe>
+    </div>
+</div>
+
+<div class="status-bar">
+    <span id="status-text">Ready</span>
+    <span id="cursor-pos"></span>
+</div>
+
+<script>
+const editor = document.getElementById('editor');
+const htmlEditor = document.getElementById('html-editor');
+const previewFrame = document.getElementById('preview-frame');
+const statusText = document.getElementById('status-text');
+const slideCount = document.getElementById('slide-count');
+
+let debounceTimer;
+
+// Tab handling for textarea
+editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editor.selectionStart;
+        editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(editor.selectionEnd);
+        editor.selectionStart = editor.selectionEnd = start + 4;
+    }
+});
+
+// Auto-preview on edit (debounced)
+editor.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(updatePreview, 800);
+    updateSlideCount();
+});
+
+function updateSlideCount() {
+    const separators = (editor.value.match(/^---$/gm) || []).length;
+    const count = Math.max(1, separators);
+    slideCount.textContent = `${count} slides`;
+}
+
+function showTab(tab) {
+    document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
+    if (tab === 'markdown') {
+        editor.style.display = '';
+        htmlEditor.style.display = 'none';
+        document.querySelectorAll('.editor-tab')[0].classList.add('active');
+    } else {
+        editor.style.display = 'none';
+        htmlEditor.style.display = '';
+        document.querySelectorAll('.editor-tab')[1].classList.add('active');
+    }
+}
+
+async function updatePreview() {
+    statusText.textContent = 'Generating preview...';
+    try {
+        const resp = await fetch('/api/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                markdown: editor.value,
+                theme: document.getElementById('theme-select').value
+            })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const html = await resp.text();
+        const doc = previewFrame.contentDocument;
+        doc.open();
+        doc.write(html);
+        doc.close();
+
+        // Click handler for slide editing
+        doc.querySelectorAll('.slide').forEach(slide => {
+            slide.style.cursor = 'pointer';
+            slide.addEventListener('dblclick', () => {
+                const slideId = slide.id;
+                htmlEditor.value = slide.outerHTML;
+                showTab('html');
+                notify(`Editing ${slideId} — modify HTML and click Preview`, 'success');
+            });
+        });
+
+        statusText.textContent = 'Preview updated';
+    } catch (e) {
+        statusText.textContent = `Error: ${e.message}`;
+        notify(e.message, 'error');
+    }
+}
+
+async function downloadPptx() {
+    statusText.textContent = 'Generating PPTX...';
+    try {
+        const resp = await fetch('/api/convert', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                markdown: editor.value,
+                theme: document.getElementById('theme-select').value
+            })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const disposition = resp.headers.get('content-disposition');
+        let filename = 'slides.pptx';
+        if (disposition) {
+            const match = disposition.match(/filename="?(.+?)"?$/);
+            if (match) filename = match[1];
+        }
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        statusText.textContent = 'Download complete';
+        notify('PPTX downloaded successfully', 'success');
+    } catch (e) {
+        statusText.textContent = `Error: ${e.message}`;
+        notify(e.message, 'error');
+    }
+}
+
+function notify(msg, type) {
+    const el = document.createElement('div');
+    el.className = `notification ${type}`;
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+}
+
+// Initial preview
+updatePreview();
+updateSlideCount();
+</script>
+</body>
+</html>
